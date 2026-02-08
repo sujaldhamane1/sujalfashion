@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FASHION AI | THE OLYMPIAN TITAN</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@900&family=Poppins:wght@200;400;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg: #000; --text: #fff; --gold: #FFD700; --accent: #ff0055; }
+        .light-mode { --bg: #ffffff; --text: #000; --gold: #b8860b; --accent: #ff0055; }
+        
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: var(--bg); color: var(--text); font-family: 'Poppins', sans-serif; overflow-x: hidden; transition: 0.5s; }
+        #canvas-bg { position: fixed; top: 0; left: 0; z-index: 1; pointer-events: none; width: 100%; height: 100%; }
+        
+        .page { position: absolute; inset: 0; display: none; padding: 100px 5% 40px 5%; flex-direction: column; z-index: 10; opacity: 0; overflow-y: auto; scrollbar-width: none; }
+        .active-page { display: flex; opacity: 1; }
+        
+        /* RESPONSIVE GLASS FIX */
+        .glass { background: rgba(255,255,255,0.02); backdrop-filter: blur(50px); border: 1px solid rgba(255,255,255,0.1); border-radius: 2rem; width: 100%; max-width: 100%; }
+        @media (min-width: 768px) { .glass { border-radius: 3rem; } }
+
+        .btn-titan { 
+            border: 3px solid var(--gold); padding: 12px 30px; font-family: 'Orbitron'; font-size: 10px; 
+            letter-spacing: 3px; text-transform: uppercase; color: var(--gold); background: transparent; 
+            transition: 0.5s; cursor: pointer; border-radius: 0px; text-align: center;
+        }
+        @media (min-width: 768px) { .btn-titan { padding: 15px 45px; font-size: 12px; letter-spacing: 5px; } }
+        .btn-titan:hover { background: var(--gold); color: #000; box-shadow: 0 0 100px var(--gold); transform: translateY(-5px); }
+
+        .shining-gold { 
+            background: linear-gradient(90deg, #b8860b, #FFD700, #fff, #FFD700, #b8860b); 
+            background-size: 200% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent; 
+            animation: shine 3s linear infinite; 
+        }
+        @keyframes shine { to { background-position: 200% center; } }
+
+        #scan-line { position: absolute; width: 100%; height: 8px; background: var(--gold); box-shadow: 0 0 40px var(--gold); top: 0; display: none; z-index: 100; }
+        
+        input, select { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); padding: 15px; border-radius: 12px; color: inherit; width: 100%; outline: none; font-size: 12px; }
+        
+        /* MOBILE NAV SCALING */
+        nav { backdrop-filter: blur(20px); }
+        @media (max-width: 768px) { 
+            #navbar .text-3xl { font-size: 1.25rem; }
+            .mobile-hide { display: none; }
+        }
+
+        .notification { position: fixed; top: 20px; right: 20px; padding: 12px 20px; background: var(--gold); color: #000; font-weight: bold; border-radius: 5px; z-index: 2000; display: none; font-family: 'Orbitron'; font-size: 10px; }
+    </style>
+</head>
+<body class="dark-mode">
+
+    <div id="notify" class="notification">SYSTEM_ALERT: ACTION_COMPLETE</div>
+    <canvas id="canvas-bg"></canvas>
+
+    <nav id="navbar" class="fixed top-0 w-full flex justify-between items-center px-6 md:px-10 py-4 md:py-6 z-[100] border-none hidden">
+        <div class="text-xl md:text-3xl font-black italic shining-gold cursor-pointer" onclick="goTo('landing')">FASHION AI</div>
+        <div class="hidden lg:flex gap-10 font-bold tracking-[0.3em] text-[9px]">
+            <button onclick="goTo('generator')" class="hover:text-[var(--gold)]">FABRICATOR</button>
+            <button onclick="goTo('scanner')" class="hover:text-[var(--gold)]">AI_SCANNER</button>
+            <button onclick="goTo('closet')" class="hover:text-[var(--gold)]">DASHBOARD</button>
+            <button onclick="goTo('wishlist')" class="hover:text-[var(--gold)]">WISHLIST</button>
+        </div>
+        <div class="flex items-center gap-4 md:gap-6">
+            <button onclick="toggleTheme()" class="text-lg md:text-xl">🌓</button>
+            <button onclick="logout()" class="text-red-500 font-bold text-[8px] md:text-[9px]">TERMINATE</button>
+        </div>
+    </nav>
+
+    <section id="signup" class="page active-page justify-center items-center">
+        <div class="glass p-8 md:p-12 w-full max-w-lg text-center border-t-4 border-[var(--gold)]">
+            <h2 class="text-3xl md:text-5xl font-black shining-gold mb-2 italic">INITIALIZE</h2>
+            <p class="opacity-30 text-[8px] md:text-[9px] tracking-[0.5em] mb-8 md:mb-10 uppercase">Access Core</p>
+            <div class="space-y-4">
+                <input type="text" id="reg-name" placeholder="AGENT NAME">
+                <input type="email" id="reg-email" placeholder="IDENTITY_EMAIL">
+                <button onclick="handleAuth()" class="w-full btn-titan mt-4">GRANT ACCESS</button>
+            </div>
+        </div>
+    </section>
+
+    <section id="landing" class="page justify-center">
+        <div class="text-center relative">
+            <h1 class="text-6xl sm:text-8xl md:text-[200px] lg:text-[260px] font-black italic leading-none mb-0 tracking-tighter opacity-90">TITAN</h1>
+            <h2 class="text-lg sm:text-2xl md:text-6xl font-light tracking-[0.4em] md:tracking-[0.6em] mb-10 md:mb-16 shining-gold uppercase">Supreme Architect</h2>
+            <div class="flex flex-col sm:flex-row gap-4 md:gap-8 justify-center items-center">
+                <button onclick="goTo('generator')" class="w-full sm:w-auto btn-titan">Launch Fabricator</button>
+                <button onclick="goTo('scanner')" class="w-full sm:w-auto btn-titan border-white text-white">Neural Scanner</button>
+            </div>
+        </div>
+    </section>
+
+    <section id="generator" class="page">
+        <div class="w-full max-w-7xl mx-auto glass p-6 md:p-10 grid lg:grid-cols-2 gap-8 md:gap-16 items-center">
+            <div class="space-y-6 md:space-y-8">
+                <h2 class="text-4xl md:text-6xl font-black italic shining-gold">FABRICATOR</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6">
+                    <select id="g-gender"><option>MALE</option><option>FEMALE</option></select>
+                    <select id="g-style"><option>OLD MONEY</option><option>STREETWEAR</option></select>
+                    <select id="g-occ"><option>GALA NIGHT</option><option>OFFICE</option></select>
+                    <select id="g-weather"><option>SUNNY</option><option>ARCTIC</option></select>
+                </div>
+                <button onclick="runFabricator()" class="w-full btn-titan bg-white text-black border-none py-4 md:py-5">GENERATE</button>
+            </div>
+            <div class="h-[300px] md:h-[600px] glass rounded-[2rem] md:rounded-[3rem] overflow-hidden relative flex items-center justify-center bg-black/40">
+                <div id="gen-loader" class="hidden flex flex-col items-center gap-4">
+                    <div class="w-12 h-12 border-4 border-[var(--gold)] border-t-transparent rounded-full animate-spin"></div>
+                </div>
+                <img id="gen-img" class="hidden w-full h-full object-cover">
+                <p id="gen-placeholder" class="text-xl md:text-2xl italic opacity-10 text-center px-4">Awaiting Parameters</p>
+                <div id="gen-actions" class="absolute bottom-6 md:bottom-10 hidden">
+                    <button onclick="saveWishlist()" class="btn-titan py-2 px-6 bg-black/80">❤️ ARCHIVE</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="scanner" class="page">
+        <div class="w-full max-w-7xl mx-auto glass p-6 md:p-12 relative overflow-hidden">
+            <div id="scan-line"></div>
+            <h2 class="text-4xl md:text-6xl font-black italic shining-gold mb-8 md:mb-12 text-center">SCANNER</h2>
+            <div class="grid lg:grid-cols-2 gap-8 md:gap-16 items-center">
+                <div class="space-y-6">
+                    <div class="h-64 md:h-96 border-4 border-dashed border-gray-800 rounded-[2rem] md:rounded-[3rem] flex flex-col items-center justify-center bg-black/30 cursor-pointer" onclick="document.getElementById('file-in').click()">
+                        <img id="scan-prev" class="hidden w-full h-full object-cover rounded-[2rem] md:rounded-[3rem]">
+                        <p id="scan-msg" class="text-gray-500 font-bold tracking-widest text-xs md:text-sm text-center px-4">UPLOAD MEDIA</p>
+                        <input type="file" id="file-in" class="hidden" onchange="previewScanner(this)">
+                    </div>
+                    <button id="scan-btn" onclick="startScan()" class="w-full btn-titan hidden">START SCAN</button>
+                </div>
+                <div class="h-[400px] md:h-[600px] glass rounded-[2rem] md:rounded-[3rem] overflow-hidden relative bg-black/60 flex items-center justify-center">
+                    <div id="scan-load" class="hidden animate-spin w-16 h-16 border-8 border-[var(--gold)] border-t-transparent rounded-full"></div>
+                    <img id="scan-res" class="hidden w-full h-full object-cover">
+                    <p class="opacity-10 text-2xl md:text-4xl italic">READY</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="closet" class="page">
+        <h2 class="text-5xl md:text-7xl font-black italic shining-gold mb-10 md:mb-16">DASHBOARD</h2>
+        <div id="dash-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-12 w-full max-w-7xl mx-auto"></div>
+    </section>
+
+    <section id="wishlist" class="page">
+        <h2 class="text-5xl md:text-7xl font-black italic shining-gold mb-10 md:mb-16">ARCHIVE</h2>
+        <div id="wish-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-8 w-full"></div>
+    </section>
+
+    <script>
+        let isAuth = false;
+        let wishlist = [];
+
+        function handleAuth() {
+            isAuth = true;
+            document.getElementById('navbar').classList.remove('hidden');
+            notify("IDENTITY_VERIFIED");
+            goTo('landing');
+            loadDashboard();
+        }
+
+        function logout() { location.reload(); }
+
+        function goTo(id) {
+            if(!isAuth && id !== 'signup') return;
+            gsap.to(".page", {opacity:0, y: 30, duration:0.3, onComplete:() => {
+                document.querySelectorAll('.page').forEach(p => p.classList.remove('active-page'));
+                document.getElementById(id).classList.add('active-page');
+                gsap.fromTo(`#${id}`, {opacity:0, y: 30}, {opacity:1, y: 0, duration:0.4});
+            }});
+        }
+
+        function notify(msg) {
+            const n = document.getElementById('notify');
+            n.innerText = msg; n.style.display = 'block';
+            setTimeout(() => n.style.display = 'none', 2500);
+        }
+
+        let scene, camera, renderer, titan, titanMat;
+        let mX = 0, mY = 0, tX = 0, tY = 0;
+
+        function initTitan() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 5000);
+            renderer = new THREE.WebGLRenderer({canvas: document.getElementById('canvas-bg'), antialias: true, alpha: true});
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            titan = new THREE.Group();
+            titanMat = new THREE.MeshPhysicalMaterial({ 
+                color: 0xFFD700, metalness: 1, roughness: 0.1, wireframe: true, 
+                emissive: 0x442200, emissiveIntensity: 2.5, clearcoat: 1
+            });
+
+            // MEGA PROPORTIONS (RESPONSIVE SCALING IN ANIMATE)
+            const torso = new THREE.Mesh(new THREE.CylinderGeometry(180, 120, 450, 8), titanMat);
+            const shoulders = new THREE.Mesh(new THREE.BoxGeometry(750, 60, 100), titanMat); shoulders.position.y = 210;
+            const head = new THREE.Mesh(new THREE.IcosahedronGeometry(100, 1), titanMat); head.position.y = 350;
+            const legL = new THREE.Mesh(new THREE.CylinderGeometry(50, 40, 500, 8), titanMat); legL.position.set(-100, -450, 0);
+            const legR = legL.clone(); legR.position.x = 100;
+
+            titan.add(torso, shoulders, head, legL, legR);
+            scene.add(titan);
+
+            scene.add(new THREE.PointLight(0xffffff, 10).position.set(500, 500, 500));
+            scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+
+            updateCamera();
+        }
+
+        function updateCamera() {
+            const isMobile = window.innerWidth < 768;
+            camera.position.z = isMobile ? 2200 : 1500;
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            tX += (mX - tX) * 0.04;
+            tY += (mY - tY) * 0.04;
+
+            const moveRange = window.innerWidth < 768 ? 1000 : 1500;
+            titan.position.x = tX * moveRange; 
+            titan.position.y = -tY * 800 + Math.sin(Date.now() * 0.001) * 50;
+            titan.rotation.y += 0.01;
+            titan.rotation.z = tX * 0.5;
+            titanMat.emissiveIntensity = 2.5 + Math.sin(Date.now() * 0.005) * 1.5;
+
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('mousemove', (e) => {
+            mX = (e.clientX/window.innerWidth) - 0.5;
+            mY = (e.clientY/window.innerHeight) - 0.5;
+        });
+
+        // Touch support for mobile movement
+        window.addEventListener('touchmove', (e) => {
+            mX = (e.touches[0].clientX/window.innerWidth) - 0.5;
+            mY = (e.touches[0].clientY/window.innerHeight) - 0.5;
+        });
+
+    function runFabricator() {
+    const loader = document.getElementById('gen-loader');
+    const img = document.getElementById('gen-img');
+
+    document.getElementById('gen-placeholder').classList.add('hidden');
+    img.classList.add('hidden');
+    loader.classList.remove('hidden');
+
+    setTimeout(() => {
+        loader.classList.add('hidden');
+        img.classList.remove('hidden');
+        document.getElementById('gen-actions').classList.remove('hidden');
+
+        // UPDATED IMAGE SOURCE
+        img.src = `https://images.unsplash.com/photo-1642886513448-6e6997b8de4a?w=1000&auto=format&fit=crop&sig=${Math.random()}`;
+
+        notify("OUTFIT_GENERATED");
+    }, 2000);
+}
+
+        function previewScanner(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    document.getElementById('scan-prev').src = e.target.result;
+                    document.getElementById('scan-prev').classList.remove('hidden');
+                    document.getElementById('scan-msg').classList.add('hidden');
+                    document.getElementById('scan-btn').classList.remove('hidden');
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function startScan() {
+            const line = document.getElementById('scan-line');
+            line.style.display = 'block';
+            document.getElementById('scan-load').classList.remove('hidden');
+            document.getElementById('scan-res').classList.add('hidden');
+            gsap.fromTo(line, {top:'0%'}, {top:'100%', duration:1.5, repeat:2, yoyo:true, onComplete:() => {
+                line.style.display = 'none';
+                document.getElementById('scan-load').classList.add('hidden');
+                document.getElementById('scan-res').classList.remove('hidden');
+                document.getElementById('scan-res').src = "https://images.unsplash.com/photo-1619533394727-57d522857f89?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8M3x8bW9kZWwlMjBtYW58ZW58MHx8MHx8fDA%3D";
+                notify("SCAN_COMPLETE");
+            }});
+        }
+
+        function loadDashboard() {
+            const dash = document.getElementById('dash-grid');
+            const models = [
+                { name: "GOLDEN LUXE", url: "https://plus.unsplash.com/premium_photo-1673734625669-7ef119c3ef65?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTd8fG1hbGUlMjBmYXNoaW9uJTIwbW9kZWx8ZW58MHx8MHx8fDA%3D" },
+                { name: "CYBER DRIP", url: "https://plus.unsplash.com/premium_photo-1708274140680-11c9e42dcac9?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8bWFsZSUyMGZhc2hpb24lMjBtb2RlbHxlbnwwfHwwfHx8MA%3D%3D" },
+                { name: "MILAN ELITE", url: "https://images.unsplash.com/photo-1632226390535-2f02c1a93541?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTB8fG1lbiUyMG1vZGVsaW5nfGVufDB8fDB8fHww" }
+            ];
+            dash.innerHTML = models.map(m => `
+                <div class="glass p-4 h-[400px] md:h-[550px] relative group overflow-hidden">
+                    <img src="${m.url}" class="w-full h-4/5 object-cover rounded-2xl mb-4 group-hover:scale-105 transition duration-700">
+                    <div class="flex justify-between items-center"><h4 class="font-bold text-xs md:text-sm uppercase">${m.name}</h4></div>
+                </div>
+            `).join('');
+        }
+
+        function saveWishlist() {
+            const src = document.getElementById('gen-img').src;
+            if(!wishlist.includes(src)) {
+                wishlist.push(src);
+                const grid = document.getElementById('wish-grid');
+                grid.innerHTML = wishlist.map(s => `<div class="glass h-40 md:h-64 overflow-hidden rounded-xl"><img src="${s}" class="w-full h-full object-cover"></div>`).join('');
+                notify("ARCHIVED");
+            }
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('light-mode');
+            const isL = document.body.classList.contains('light-mode');
+            titanMat.color.setHex(isL ? 0xb8860b : 0xFFD700);
+        }
+
+        window.onload = () => { initTitan(); animate(); };
+        window.addEventListener('resize', updateCamera);
+    </script>
+</body>
+</html>
